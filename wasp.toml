@@ -1,4 +1,4 @@
-# Compact build with Pixel Clock and games
+# Build for Colmi P8 with Rubik's Cube, Tetris, 2048 and Watchfaces
 
 [[app]]
 file = 'apps/stopwatch.py'
@@ -21,7 +21,10 @@ auto_load = true
 no_except = true
 
 [[app]]
-file = 'apps/snake.py'
+file = 'apps/rubik.py'
+
+[[app]]
+file = 'apps/tetris.py'
 
 [[app]]
 file = 'apps/play2048.py'
@@ -30,7 +33,13 @@ file = 'apps/play2048.py'
 file = 'apps/four_in_a_row.py'
 
 [[app]]
-file = 'apps/music_player.py'
+file = 'apps/pomodoro.py'
+
+[[app]]
+file = 'apps/morse.py'
+
+[[app]]
+file = 'apps/level.py'
 
 [[watchface]]
 file = 'watch_faces/clock.py'
@@ -39,6 +48,8 @@ file = 'watch_faces/clock.py'
 file = 'watch_faces/pixel_clock.py'
 default = true
 
-[[app]]
-file = 'apps/tetris.py'
+[[watchface]]
+file = 'watch_faces/word_clock.py'
 
+[[watchface]]
+file = 'watch_faces/fibonacci_clock.py'
