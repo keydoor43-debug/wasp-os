@@ -16,6 +16,11 @@ auto_load = true
 file = 'apps/calculator.py'
 
 [[app]]
+file = 'apps/faces.py'
+auto_load = true
+no_except = true
+
+[[app]]
 file = 'apps/snake.py'
 
 [[app]]
@@ -26,6 +31,9 @@ file = 'apps/four_in_a_row.py'
 
 [[app]]
 file = 'apps/music_player.py'
+
+[[watchface]]
+file = 'watch_faces/clock.py'
 
 [[watchface]]
 file = 'watch_faces/pixel_clock.py'
