@@ -1,12 +1,7 @@
-# The default build for wasp-os. Modify to customize your own build.
-# At least one watch face must be specified. Quick ring apps will be added in order.
+# Compact build with Pixel Clock and games
 
 [[app]]
 file = 'apps/stopwatch.py'
-quick_ring = true
-
-[[app]]
-file = 'apps/heart.py'
 quick_ring = true
 
 [[app]]
@@ -20,30 +15,6 @@ auto_load = true
 [[app]]
 file = 'apps/calculator.py'
 
-[[app]] # If only one watch face is included this app can be removed
-file = 'apps/faces.py'
-auto_load = true
-no_except = true
-
-[[watchface]]
-file = 'watch_faces/clock.py'
-
-[[watchface]] # Requires ClockApp to also be installed
-file = 'watch_faces/week_clock.py'
-default = true
-
-[[watchface]]
-file = 'watch_faces/chrono.py'
-
-[[watchface]]
-file = 'watch_faces/pixel_clock.py'
-
-[[watchface]]
-file = 'watch_faces/word_clock.py'
-
-[[watchface]]
-file = 'watch_faces/fibonacci_clock.py'
-
 [[app]]
 file = 'apps/snake.py'
 
@@ -54,13 +25,8 @@ file = 'apps/play2048.py'
 file = 'apps/four_in_a_row.py'
 
 [[app]]
-file = 'apps/gallery.py'
-
-[[app]]
-file = 'apps/flashlight.py'
-
-[[app]]
-file = 'apps/beacon.py'
-
-[[app]]
 file = 'apps/music_player.py'
+
+[[watchface]]
+file = 'watch_faces/pixel_clock.py'
+default = true
