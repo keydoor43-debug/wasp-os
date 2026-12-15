@@ -1,4 +1,4 @@
-# Build for Colmi P8 with Rubik's Cube, Tetris, 2048 and Watchfaces
+# Compact build for Colmi P8 with Rubik, Tetris, 2048, 4-in-a-row
 
 [[app]]
 file = 'apps/stopwatch.py'
@@ -32,15 +32,6 @@ file = 'apps/play2048.py'
 [[app]]
 file = 'apps/four_in_a_row.py'
 
-[[app]]
-file = 'apps/pomodoro.py'
-
-[[app]]
-file = 'apps/morse.py'
-
-[[app]]
-file = 'apps/level.py'
-
 [[watchface]]
 file = 'watch_faces/clock.py'
 
@@ -50,6 +41,3 @@ default = true
 
 [[watchface]]
 file = 'watch_faces/word_clock.py'
-
-[[watchface]]
-file = 'watch_faces/fibonacci_clock.py'
