@@ -41,30 +41,30 @@ jobs:
       run:  |
           uv run make -j `nproc` softdevice
 
-    - name: Build wasp-os binary distribution
+    - name: Build wasp-os for Colmi P8
       id:   binary-distribution
       run:  |
-          uv run make -j `nproc` VERSION=${{ github.sha }} dist
+          uv run make -j `nproc` BOARD=p8 VERSION=${{ github.sha }} dist
           mv ../wasp-os-${{ github.sha }}.tar.gz .
 
     - name: Build extra apps
       id:   apps
       run:  |
-          uv run make -j `nproc` apps
+          uv run make -j `nproc` BOARD=p8 apps
 
     - name: Upload full binary distribution
       id:   upload-binaries
       uses: actions/upload-artifact@v4
       with:
-          name: wasp-os-${{ github.sha }}
+          name: wasp-os-p8-${{ github.sha }}
           path: wasp-os-${{ github.sha }}.tar.gz
 
-    - name: Upload pinetime binaries
-      id:   upload-pinetime
+    - name: Upload p8 binaries
+      id:   upload-p8
       uses: actions/upload-artifact@v4
       with:
-          name: pinetime-${{ github.sha }}
-          path: build-pinetime
+          name: p8-${{ github.sha }}
+          path: build-p8
 
     - name: Upload extra apps binaries
       id:   upload-apps
