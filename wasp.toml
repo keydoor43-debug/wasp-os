@@ -43,3 +43,24 @@ file = 'watch_faces/word_clock.py'
 
 [[watchface]]
 file = 'watch_faces/fibonacci_clock.py'
+
+[[app]]
+file = 'apps/snake.py'
+
+[[app]]
+file = 'apps/play2048.py'
+
+[[app]]
+file = 'apps/four_in_a_row.py'
+
+[[app]]
+file = 'apps/gallery.py'
+
+[[app]]
+file = 'apps/flashlight.py'
+
+[[app]]
+file = 'apps/beacon.py'
+
+[[app]]
+file = 'apps/music_player.py'
