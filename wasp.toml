@@ -21,10 +21,7 @@ auto_load = true
 no_except = true
 
 [[app]]
-file = 'apps/rubik.py'
-
-[[app]]
-file = 'apps/tetris.py'
+file = 'apps/tower.py'
 
 [[app]]
 file = 'apps/play2048.py'
