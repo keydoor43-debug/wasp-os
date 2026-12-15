@@ -38,3 +38,7 @@ file = 'watch_faces/clock.py'
 [[watchface]]
 file = 'watch_faces/pixel_clock.py'
 default = true
+
+[[app]]
+file = 'apps/tetris.py'
+
