@@ -84,13 +84,8 @@ class PinHandler():
         self._value = new_value
         return new_value
 
-# Liveness signal for the watchdog, if the board provides one (see
-# boards/pinetime/watch.py.in): calling it on every tick proves that the
-# system manager is still running.
 _alive = getattr(watch, 'alive', None)
 
-# Switching off before the battery runs flat, if the board can (see
-# System._check_battery)
 _power_off = getattr(watch, 'power_off', None)
 _POWER_OFF_MV = 3400
 
@@ -164,12 +159,10 @@ class Manager():
         global free
 
         if not self.app:
-            # Register default apps if main hasn't put anything on the quick ring
             if not self.quick_ring:
                 self.register_defaults()
             self._load_settings()
 
-            # System start up...
             watch.display.poweron()
             watch.display.mute(True)
             watch.backlight.set(self._brightness)
@@ -182,13 +175,7 @@ class Manager():
 
     def register_defaults(self):
         """Register the default applications.
-
-        An application that cannot be loaded, usually because the heap has
-        no room left for it, is reported on the console and skipped: it must
-        not stop the watch from booting. Once the watch is up, the Software
-        app can be used to switch applications off.
         """
-
         for app in appregistry.autoload_list:
             try:
                 self.register(app[0], app[1], app[2], app[3])
@@ -202,27 +189,14 @@ class Manager():
 
     def register(self, app, quick_ring=False, watch_face=False, no_except=False):
         """Register an application with the system.
-
-        :param object app: The application to register
-        :param object quick_ring: Place the application on the quick ring
-        :param object watch_face: Make the new application the default watch face
-        :param object no_except: Report, rather than raise, an exception
-                                 while importing or instantiating the
-                                 application
         """
         if isinstance(app, str):
             modname = app[:app.rindex('.')]
-            # Use an explicit namespace: since Python 3.13 exec() inside a
-            # function works on a snapshot of the locals, so the import
-            # would not be visible to the eval() (and 'del' would fail).
             ns = {}
             try:
                 exec('import ' + modname, ns)
                 app = eval(app + '()', ns)
             except Exception as e:
-                # Usually a MemoryError: give back whatever the import
-                # managed to allocate, so that the next application has
-                # a chance
                 app = None
                 ns = None
                 gc.collect()
@@ -235,9 +209,6 @@ class Manager():
             if not app:
                 return
 
-        # "Special case" for watches that have working step counters!
-        # More usefully it allows other apps to detect the presence/absence
-        # of a working step counter by looking at wasp.system.steps .
         if isinstance(app, StepCounterApp):
             self.steps = steplogger.StepLogger(self)
 
@@ -247,15 +218,10 @@ class Manager():
             self.quick_ring.append(app)
         else:
             self.launcher_ring.append(app)
-            self.launcher_ring.sort(key = _key_app)
+            self.launcher_ring.sort(key=_key_app)
 
     def save_settings(self, **changes):
         """Keep settings over a restart of the watch, such as an update.
-
-        The brightness, notification level, units and Bluetooth are
-        always saved.
-        Applications pass any other settings as keywords. The settings
-        file is only written when something changed.
         """
         settings = dict(self._settings)
         settings.update(changes)
@@ -275,7 +241,7 @@ class Manager():
     def _load_settings(self):
         """Restore the settings kept by save_settings()."""
         try:
-            with open('settings.json') as f:
+            with open('settings.json', 'r') as f:
                 settings = json.load(f)
         except Exception:
             return
@@ -289,7 +255,6 @@ class Manager():
         if face and self.quick_ring:
             self.register(face, watch_face=True, no_except=True)
 
-        # The applications enabled with the Software app
         apps = settings.get('apps')
         if apps is not None:
             names = [type(app).__name__ for app in self.launcher_ring]
@@ -323,9 +288,6 @@ class Manager():
     @property
     def bluetooth(self):
         """Whether phones and computers can find and connect to the watch.
-
-        Switching it off stops advertising and hangs up. The radio stays
-        on: firmware without it cannot write to flash.
         """
         return watch.bluetooth()
 
@@ -359,20 +321,16 @@ class Manager():
                 try:
                     self.app.background()
                 except:
-                    # Clear out the old app to ensure we don't recurse when
-                    # we switch to to the CrashApp. It's a bit freaky but
-                    # True has an empty directory and is is better than
-                    # None because it won't re-run the system start up
-                    # code (else clause).
                     self.app = True
                     raise
 
-        # Clear out any configuration from the old application
         self.event_mask = 0
         self.tick_period_ms = 0
         self.tick_expiry = None
 
         self.app = app
+        if gc.mem_free() < 10240:
+            gc.collect()
         watch.display.mute(True)
         watch.drawable.reset()
         app.foreground()
@@ -380,17 +338,6 @@ class Manager():
 
     def navigate(self, direction=None):
         """Navigate to a new application.
-
-        Left/right navigation is used to switch between applications in the
-        quick application ring. Applications on the ring are not permitted
-        to subscribe to :py:data`EventMask.SWIPE_LEFTRIGHT` events.
-
-        Swipe up is used to bring up the launcher. Clock applications are not
-        permitted to subscribe to :py:data`EventMask.SWIPE_UPDOWN` events since
-        they should expect to be the default application (and is important that
-        we can trigger the launcher from the default application).
-
-        :param int direction: The direction of the navigation
         """
         app_list = self.quick_ring
 
@@ -406,7 +353,7 @@ class Manager():
             if self.app in app_list:
                 i = app_list.index(self.app) - 1
                 if i < 0:
-                    i = len(app_list)-1
+                    i = len(app_list) - 1
             else:
                 i = 0
             self.switch(app_list[i])
@@ -419,8 +366,6 @@ class Manager():
                 if len(self.notifications):
                     self.switch(self.notifier)
                 else:
-                    # Nothing to notify... we must handle that here
-                    # otherwise the display will flicker.
                     watch.vibrator.pulse()
 
         elif direction == EventType.HOME or direction == EventType.BACK:
@@ -447,9 +392,6 @@ class Manager():
 
     def set_alarm(self, time, action):
         """Queue an alarm.
-
-        :param int time: Time to trigger the alarm (use time.mktime)
-        :param function action: Action to perform when the alarm expires.
         """
         self._alarms.append((time, action))
         self._alarms.sort(key=_key_alarm)
@@ -469,16 +411,11 @@ class Manager():
 
     def request_event(self, event_mask):
         """Subscribe to events.
-
-        :param int event_mask: The set of events to subscribe to.
         """
         self.event_mask |= event_mask
 
     def request_tick(self, period_ms=None):
         """Request (and subscribe to) a periodic tick event.
-
-        Note: With the current simplistic timer implementation sub-second
-        tick intervals are not possible.
         """
         if period_ms:
             self.tick_period_ms = period_ms
@@ -517,11 +454,6 @@ class Manager():
 
     def _check_battery(self):
         """Switch the watch off before its battery runs flat.
-
-        A sensor that browns out can get stuck in a state that only
-        draining the battery completely clears, so below 3.4 V the watch
-        switches off, until it is put on its charger. The battery is
-        checked once a minute, and must be low twice in a row.
         """
         self._battery_at = watch.rtc.uptime + 60
         battery = watch.battery
@@ -547,9 +479,7 @@ class Manager():
         self.keep_awake()
 
         if bool(self.event_mask & EventMask.BUTTON):
-            # Currently we only support one button
             if not self.app.press(EventType.HOME, state):
-                # If app reported None or False then we are done
                 return
 
         if state:
@@ -561,10 +491,8 @@ class Manager():
         self.keep_awake()
         event_mask = self.event_mask
 
-        # Handle context sensitive events such as NEXT
         if event[0] == EventType.NEXT:
             if bool(event_mask & EventMask.NEXT) and not self.app.swipe(event):
-                # The app has already handled this one (mark as no event)
                 event[0] = 0
             elif self.app == self.quick_ring[0] and len(self.notifications):
                 event[0] = EventType.DOWN
@@ -589,10 +517,6 @@ class Manager():
     @micropython.native
     def _tick(self):
         """Handle the system tick.
-
-        This function may be called frequently and includes short
-        circuit logic to quickly exit if we haven't reached a tick
-        expiry point.
         """
         if _alive:
             _alive()
@@ -633,7 +557,8 @@ class Manager():
             if self.sleep_at and watch.rtc.uptime > self.sleep_at:
                 self.sleep()
 
-            gc.collect()
+            if gc.mem_free() < 8192:
+                gc.collect()
         else:
             if 1 == self._button.get_event() or \
                     self._charging != watch.battery.charging():
@@ -641,12 +566,6 @@ class Manager():
 
     def run(self, no_except=True):
         """Run the system manager synchronously.
-
-        This allows all watch management activities to handle in the
-        normal execution context meaning any exceptions and other problems
-        can be observed interactively via the console. This is used by the
-        simulator or for debugging is not normally called. The watch instead
-        calls self.schedule() directly at startup from main.py.
         """
         if self._scheduling:
             print('Watch already running in the background')
@@ -654,13 +573,9 @@ class Manager():
 
         self.secondary_init()
 
-        # Reminder: wasptool uses this string to confirm the device has
-        # been set running again.
         print('Watch is running, use Ctrl-C to stop')
 
         if not no_except:
-            # This is a simplified (uncommented) version of the loop
-            # below
             while True:
                 self._tick()
                 machine.lightsleep()
@@ -668,25 +583,12 @@ class Manager():
         while True:
             try:
                 self._tick()
-
-                # Currently there is no code to control how fast the system
-                # ticks. In other words this code will break if we improve the
-                # power management... we are currently relying on not being
-                # able to stay in the low-power state for very long.
-                #
-                # lightsleep() is a plain wait-for-event on the nRF port. Do
-                # not use deepsleep() here: since upstream MicroPython v1.20
-                # that resets the chip on nRF.
-                #
-                # Inside the try: an exception thrown in from an interrupt,
-                # such as the watchdog's Hang, surfaces right after the sleep.
                 machine.lightsleep()
             except KeyboardInterrupt:
                 raise
             except MemoryError:
                 self.switch(PagerApp("Your watch is low on memory.\n\nYou may want to reboot."))
             except Exception as e:
-                # Only print the exception if the watch provides a way to do so!
                 if 'print_exception' in dir(watch):
                     watch.print_exception(e)
                 self.switch(CrashApp(e))
@@ -698,7 +600,6 @@ class Manager():
         except MemoryError:
             self.switch(PagerApp("Your watch is low on memory.\n\nYou may want to reboot."))
         except Exception as e:
-            # Only print the exception if the watch provides a way to do so!
             if 'print_exception' in dir(watch):
                 watch.print_exception(e)
             self.switch(CrashApp(e))
@@ -722,9 +623,7 @@ class Manager():
 
     def set_theme(self, new_theme) -> bool:
         """Sets the system theme.
-
-        Accepts anything that supports indexing,
-        and has a len() equivalent to the default theme."""
+        """
         if len(self._theme) != len(new_theme):
             return False
         self._theme = new_theme
