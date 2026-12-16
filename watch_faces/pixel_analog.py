@@ -1,6 +1,5 @@
 import math
 import wasp
-import fonts.sans18 as sans18
 import fonts.sans24 as sans24
 
 DAYS = ('MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN')
@@ -35,7 +34,6 @@ class ClockApp:
         self._draw(False)
 
     def _seg(self, draw, x0, y0, x1, y1, color, thick=1):
-        # Безопасная отрисовка линии только через draw.fill()
         dx = x1 - x0
         dy = y1 - y0
         steps = max(abs(dx), abs(dy))
@@ -82,14 +80,14 @@ class ClockApp:
 
     def _draw_battery(self, draw):
         level = wasp.watch.battery.level()
-        draw.set_font(sans18)
+        draw.set_font(sans24)
         draw.set_color(C_WHITE)
-        draw.string(str(level), 182, 12, width=48)
+        draw.string(str(level), 174, 8, width=60)
 
         steps = 20
         filled = (level * steps) // 100
         for i in range(steps):
-            ang = math.radians(28 + i * 2.4)
+            ang = math.radians(32 + i * 2.4)
             x = int(120 + math.sin(ang) * 110)
             y = int(120 - math.cos(ang) * 110)
             color = C_PEACH if i < filled else C_DARK
@@ -110,7 +108,7 @@ class ClockApp:
             draw.fill(C_BG, 34, 34, 172, 172)
             self._draw_ticks(draw)
             if now[5] == 0:
-                draw.fill(C_BG, 180, 10, 52, 22)
+                draw.fill(C_BG, 172, 6, 64, 28)
                 self._draw_battery(draw)
 
         draw.set_font(sans24)
