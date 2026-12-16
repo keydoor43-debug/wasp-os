@@ -38,6 +38,3 @@ default = true
 
 [[watchface]]
 file = 'watch_faces/word_clock.py'
-
-[[app]]
-file = 'apps/tower.py'
