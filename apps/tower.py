@@ -1,174 +1,113 @@
-# Tower (Stack) for wasp-os (Colmi P8, 240x240)
-# Tap anywhere to drop the moving block onto the tower.
-# Overhang is cut off. Land almost exactly (perfect) = bonus and no cut.
-# Miss completely = game over. Tap after game over = restart.
 import wasp
-import fonts
+import random
 
-# Paste the output of  tools/png2rle.py tower_icon.png  here, replacing
-# the line below, e.g.:  icon = (b'...' b'...')
-icon = None
-
-
-def _find_icon():
-    if icon:
-        return icon
-    # Fallback: borrow the icon of any app that is already installed,
-    # because the launcher crashes if an app has no icon.
-    try:
-        apps = list(wasp.system.applications)
-        for want in ('Snake', '2048', 'Puzzle', 'Life', 'Four', 'Calc',
-                     'Timer', 'Stopwatch', 'Alarm', 'Torch', 'Heart'):
-            for app in apps:
-                name = str(getattr(app, 'NAME', ''))
-                if name.startswith(want) and getattr(app, 'ICON', None):
-                    return app.ICON
-        # otherwise the last registered app that has an icon
-        for app in reversed(apps):
-            ic = getattr(app, 'ICON', None)
-            if ic:
-                return ic
-    except Exception:
-        pass
-    for mod, cls in (('apps.snake', 'SnakeGameApp'),
-                     ('apps.calc', 'CalculatorApp'),
-                     ('apps.stopwatch', 'StopwatchApp'),
-                     ('apps.timer', 'TimerApp')):
-        try:
-            m = __import__(mod)
-            for part in mod.split('.')[1:]:
-                m = getattr(m, part)
-            ic = getattr(getattr(m, cls), 'ICON', None)
-            if ic:
-                return ic
-        except Exception:
-            pass
-    return None
-
-SW = 240
-BH = 16             # block height
-MAXROWS = 11        # rows of tower shown on screen
-BOTTOM = 240
-COLORS = (0xF800, 0xFD20, 0xFFE0, 0x07E0, 0x07FF, 0x001F, 0xF81F)
-
-
-class TowerApp():
+class TowerApp:
     NAME = 'Tower'
-    ICON = None
 
     def __init__(self):
-        self.ICON = _find_icon()
         self.best = 0
-        self._reset()
+        self.reset()
 
-    def _reset(self):
-        self.tower = [(70, 100, 0)]     # (x, width, colour index)
+    def reset(self):
+        self.blocks = [(60, 220, 120)]  # (x, y, width)
         self.score = 0
-        self.count = 1                  # total blocks placed
-        self.x = 0
-        self.w = 100
+        self.cur_y = 204
+        self.cur_w = 120
+        self.cur_x = 0
         self.dir = 1
-        self.over = False
-        self.msg = ''
+        self.speed = 4
+        self.game_over = False
 
-    def _speed(self):
-        s = 4 + self.score // 4
-        return s if s < 14 else 14
-
-    def _row_y(self, i):
-        return BOTTOM - BH * (i + 1)
-
-    # ---------- drawing ----------
-    def _draw_all(self):
-        draw = wasp.watch.drawable
-        draw.fill()
-        shown = self.tower[-MAXROWS:]
-        for i, (x, w, c) in enumerate(shown):
-            draw.fill(COLORS[c % 7], x, self._row_y(i), w, BH - 1)
-        self._draw_score()
-        if self.over:
-            self._draw_over()
-        else:
-            self._draw_moving(True)
-
-    def _draw_score(self):
-        draw = wasp.watch.drawable
-        draw.set_font(fonts.sans24)
-        draw.set_color(0xFFFF)
-        draw.fill(0, 0, 0, SW, 40)
-        draw.string(str(self.score), 0, 6, SW)
-
-    def _moving_y(self):
-        return self._row_y(min(len(self.tower), MAXROWS))
-
-    def _draw_moving(self, first=False):
-        draw = wasp.watch.drawable
-        y = self._moving_y()
-        draw.fill(0, 0, y, SW, BH)
-        draw.fill(COLORS[self.count % 7], self.x, y, self.w, BH - 1)
-
-    def _draw_over(self):
-        draw = wasp.watch.drawable
-        draw.set_font(fonts.sans24)
-        draw.set_color(0xF800)
-        draw.string('GAME OVER', 0, 70, SW)
-        draw.set_color(0xFFFF)
-        draw.string('Best: ' + str(self.best), 0, 100, SW)
-        draw.string('Tap to retry', 0, 130, SW)
-
-    # ---------- wasp-os callbacks ----------
     def foreground(self):
-        self._draw_all()
+        self._draw()
         wasp.system.request_event(wasp.EventMask.TOUCH)
-        wasp.system.request_tick(40)
+        wasp.system.request_tick(50)
 
     def background(self):
         pass
 
-    def sleep(self):
-        return True
+    def touch(self, event):
+        if self.game_over:
+            self.reset()
+            self._draw()
+            return
 
-    def wake(self):
-        self._draw_all()
+        prev_x, _, prev_w = self.blocks[-1]
+        
+        # Вычисляем перекрытие блоков
+        left = max(self.cur_x, prev_x)
+        right = min(self.cur_x + self.cur_w, prev_x + prev_w)
+        overlap = right - left
+
+        if overlap <= 0:
+            self.game_over = True
+            self._draw_game_over()
+            return
+
+        # Успешная установка блока
+        self.score += 1
+        if self.score > self.best:
+            self.best = self.score
+
+        self.cur_w = overlap
+        self.blocks.append((left, self.cur_y, overlap))
+
+        # Сдвигаем башню вниз, если она поднялась высоко
+        if len(self.blocks) > 10:
+            self.blocks.pop(0)
+            self.blocks = [(bx, by + 16, bw) for (bx, by, bw) in self.blocks]
+        else:
+            self.cur_y -= 16
+
+        # Запускаем следующий блок
+        self.cur_x = 0 if self.dir < 0 else 240 - self.cur_w
+        self.dir = -self.dir
+        self.speed = min(12, 4 + self.score // 4)
+        self._draw()
 
     def tick(self, ticks):
-        if self.over:
+        if self.game_over:
             return
-        self.x += self.dir * self._speed()
-        if self.x < 0:
-            self.x = 0
-            self.dir = 1
-        elif self.x + self.w > SW:
-            self.x = SW - self.w
-            self.dir = -1
-        self._draw_moving()
 
-    def touch(self, event):
-        if self.over:
-            self._reset()
-            self._draw_all()
-            return
-        tx, tw, tc = self.tower[-1]
-        lo = max(self.x, tx)
-        hi = min(self.x + self.w, tx + tw)
-        if hi - lo <= 0:
-            self.over = True
-            if self.score > self.best:
-                self.best = self.score
-            self._draw_all()
-            return
-        if abs(self.x - tx) <= 4:
-            nx = tx
-            nw = tw
-            self.score += 2
-        else:
-            nx = lo
-            nw = hi - lo
-            self.score += 1
-        self.tower.append((nx, nw, self.count % 7))
-        if len(self.tower) > MAXROWS + 1:
-            self.tower.pop(0)
-        self.count += 1
-        self.w = nw
-        self.x = 0 if self.dir > 0 else SW - nw
-        self._draw_all()
+        draw = wasp.watch.drawable
+        # Стираем старую позицию движущегося блока
+        draw.fill(0x0000, self.cur_x, self.cur_y, self.cur_w, 14)
+
+        # Двигаем блок
+        self.cur_x += self.dir * self.speed
+        if self.cur_x <= 0:
+            self.cur_x = 0
+            self.dir = 1
+        elif self.cur_x + self.cur_w >= 240:
+            self.cur_x = 240 - self.cur_w
+            self.dir = -1
+
+        # Рисуем новую позицию
+        draw.fill(0xFFE0, self.cur_x, self.cur_y, self.cur_w, 14)
+
+    def _draw(self):
+        draw = wasp.watch.drawable
+        draw.fill(0x0000)
+        
+        # Счёт
+        draw.set_color(0xFFFF)
+        draw.string('Score: {}'.format(self.score), 10, 8, width=120)
+        draw.string('Best: {}'.format(self.best), 130, 8, width=100)
+
+        # Отрисовка установленных блоков
+        colors = (0x07E0, 0x07FF, 0xF81F, 0xFD20)
+        for i, (bx, by, bw) in enumerate(self.blocks):
+            draw.fill(colors[i % len(colors)], bx, by, bw, 14)
+
+        # Отрисовка текущего блока
+        if not self.game_over:
+            draw.fill(0xFFE0, self.cur_x, self.cur_y, self.cur_w, 14)
+
+    def _draw_game_over(self):
+        draw = wasp.watch.drawable
+        draw.fill(0x0000)
+        draw.set_color(0xF800)
+        draw.string('GAME OVER', 0, 80, width=240)
+        draw.set_color(0xFFFF)
+        draw.string('Score: {}'.format(self.score), 0, 115, width=240)
+        draw.string('Tap to restart', 0, 150, width=240)
