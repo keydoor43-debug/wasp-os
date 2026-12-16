@@ -43,3 +43,5 @@ file = 'apps/four_in_a_row.py'
 [[app]]
 file = 'apps/tower.py'
 
+[[app]]
+file = 'apps/dodge.py'
