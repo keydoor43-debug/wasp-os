@@ -3,7 +3,6 @@ import random
 
 class DodgeApp:
     NAME = 'Dodge'
-    ICON = None
 
     # 3 полосы движения (координаты X центров)
     LANES = (44, 120, 196)
