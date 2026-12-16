@@ -58,7 +58,7 @@ class TowerApp():
 
     def _draw_score(self):
         draw = wasp.watch.drawable
-        draw.set_font(fonts.sans28)
+        draw.set_font(fonts.sans24)
         draw.set_color(0xFFFF)
         draw.fill(0, 0, 0, SW, 40)
         draw.string(str(self.score), 0, 6, SW)
@@ -70,9 +70,6 @@ class TowerApp():
         draw = wasp.watch.drawable
         y = self._moving_y()
         draw.fill(0, 0, y, SW, BH)
-        if self.msg:
-            draw.set_font(fonts.sans24)
-            draw.set_color(0xFFFF)
         draw.fill(COLORS[self.count % 7], self.x, y, self.w, BH - 1)
 
     def _draw_over(self):
