@@ -26,8 +26,6 @@ file = 'apps/tetris.py'
 [[app]]
 file = 'apps/play2048.py'
 
-[[app]]
-file = 'apps/four_in_a_row.py'
 
 [[watchface]]
 file = 'watch_faces/clock.py'
@@ -38,3 +36,10 @@ default = true
 
 [[watchface]]
 file = 'watch_faces/word_clock.py'
+
+[[app]]
+file = 'apps/four_in_a_row.py'
+
+[[app]]
+file = 'apps/tower.py'
+
