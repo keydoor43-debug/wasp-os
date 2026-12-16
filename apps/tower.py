@@ -1,19 +1,17 @@
-# Tower (Stack) for wasp-os (Colmi P8, 240x240)
-# Tap anywhere to drop the moving block onto the tower.
-# Overhang is cut off. Land almost exactly (perfect) = bonus and no cut.
-# Miss completely = game over. Tap after game over = restart.
 import wasp
 import fonts
 
-try:
-    from apps.snake import SnakeGameApp
-    _ICON = SnakeGameApp.ICON
-except Exception:
-    _ICON = None
+# Правильный 2-битный RLE-кортеж иконки 24x24 для компилятора Wasp-OS
+_ICON = (
+    b'\x02',
+    b'\x18\x18',
+    b'\x00\x00\x00\x00\xff\xff\x00\x00',
+    b'\x18\x00' + b'\x02\x00\x14\xff\x02\x00' * 22 + b'\x18\x00'
+)
 
 SW = 240
-BH = 16             # block height
-MAXROWS = 11        # rows of tower shown on screen
+BH = 16
+MAXROWS = 11
 BOTTOM = 240
 COLORS = (0xF800, 0xFD20, 0xFFE0, 0x07E0, 0x07FF, 0x001F, 0xF81F)
 
@@ -27,14 +25,13 @@ class TowerApp():
         self._reset()
 
     def _reset(self):
-        self.tower = [(70, 100, 0)]     # (x, width, colour index)
+        self.tower = [(70, 100, 0)]
         self.score = 0
-        self.count = 1                  # total blocks placed
+        self.count = 1
         self.x = 0
         self.w = 100
         self.dir = 1
         self.over = False
-        self.msg = ''
 
     def _speed(self):
         s = 4 + self.score // 4
@@ -43,7 +40,6 @@ class TowerApp():
     def _row_y(self, i):
         return BOTTOM - BH * (i + 1)
 
-    # ---------- drawing ----------
     def _draw_all(self):
         draw = wasp.watch.drawable
         draw.fill()
@@ -54,7 +50,7 @@ class TowerApp():
         if self.over:
             self._draw_over()
         else:
-            self._draw_moving(True)
+            self._draw_moving()
 
     def _draw_score(self):
         draw = wasp.watch.drawable
@@ -66,7 +62,7 @@ class TowerApp():
     def _moving_y(self):
         return self._row_y(min(len(self.tower), MAXROWS))
 
-    def _draw_moving(self, first=False):
+    def _draw_moving(self):
         draw = wasp.watch.drawable
         y = self._moving_y()
         draw.fill(0, 0, y, SW, BH)
@@ -81,7 +77,6 @@ class TowerApp():
         draw.string('Best: ' + str(self.best), 0, 100, SW)
         draw.string('Tap to retry', 0, 130, SW)
 
-    # ---------- wasp-os callbacks ----------
     def foreground(self):
         self._draw_all()
         wasp.system.request_event(wasp.EventMask.TOUCH)
@@ -99,6 +94,7 @@ class TowerApp():
     def tick(self, ticks):
         if self.over:
             return
+        wasp.system.keep_awake()
         self.x += self.dir * self._speed()
         if self.x < 0:
             self.x = 0
