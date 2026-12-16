@@ -37,9 +37,6 @@ default = true
 [[watchface]]
 file = 'watch_faces/word_clock.py'
 
-[[watchface]]
-file = 'watch_faces/pixel_analog.py'
-
 [[app]]
 file = 'apps/four_in_a_row.py'
 
