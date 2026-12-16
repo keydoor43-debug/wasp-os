@@ -45,3 +45,6 @@ file = 'apps/tower.py'
 
 [[app]]
 file = 'apps/dodge.py'
+
+[[app]]
+file = 'apps/hell_train.py'
