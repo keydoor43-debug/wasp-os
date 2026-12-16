@@ -21,7 +21,7 @@ auto_load = true
 no_except = true
 
 [[app]]
-file = 'apps/tower.py'
+file = 'apps/tetris.py'
 
 [[app]]
 file = 'apps/play2048.py'
@@ -38,3 +38,4 @@ default = true
 
 [[watchface]]
 file = 'watch_faces/word_clock.py'
+
